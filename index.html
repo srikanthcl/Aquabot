@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AquaBot — Shrimp Farming AI Assistant</title>
+<style>
+:root {
+  --bg:     #0A1628;
+  --panel:  #0F2137;
+  --border: #1E3A5F;
+  --teal:   #0D9488;
+  --green:  #10B981;
+  --accent: #06B6D4;
+  --gold:   #F59E0B;
+  --text:   #E2E8F0;
+  --muted:  #64748B;
+  --white:  #FFFFFF;
+  --light:  #0D1E35;
+  --red:    #EF4444;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--text); font-family:'Trebuchet MS','Segoe UI',sans-serif; height:100vh; display:flex; flex-direction:column; }
+
+/* HEADER */
+.header { background:linear-gradient(135deg,#0F2137,#0A1628); border-bottom:1px solid var(--border); padding:16px 24px; flex-shrink:0; }
+.header-inner { max-width:900px; margin:0 auto; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+.logo-row { display:flex; align-items:center; gap:10px; }
+.logo-box { width:38px; height:38px; border-radius:10px; background:linear-gradient(135deg,var(--teal),#065F46); display:flex; align-items:center; justify-content:center; font-size:20px; }
+.logo-name { font-size:22px; font-weight:800; font-family:Georgia,serif; }
+.logo-tag { font-size:11px; color:var(--muted); margin-top:1px; }
+.badge { display:inline-block; padding:2px 8px; border-radius:4px; font-size:10px; font-weight:700; letter-spacing:1px; text-transform:uppercase; }
+.badge-teal  { background:#0D948822; color:var(--teal); border:1px solid #0D948844; }
+.badge-green { background:#10B98122; color:var(--green); border:1px solid #10B98144; }
+.badge-gold  { background:#F59E0B22; color:var(--gold); border:1px solid #F59E0B44; }
+.badge-blue  { background:#06B6D422; color:var(--accent); border:1px solid #06B6D444; }
+.header-right { text-align:right; font-size:11px; color:var(--muted); }
+
+/* API BANNER */
+.api-banner { background:linear-gradient(135deg,#0F2137,#0A1E38); border-bottom:1px solid var(--border); padding:12px 24px; flex-shrink:0; }
+.api-banner.key-set { border-bottom-color:#0D948844; background:linear-gradient(135deg,#061A12,#0A1628); }
+.api-inner { max-width:900px; margin:0 auto; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.api-label { font-size:11px; color:var(--muted); white-space:nowrap; letter-spacing:1px; text-transform:uppercase; }
+.api-input { flex:1; min-width:220px; background:#06101E; border:1px solid var(--border); color:var(--text); border-radius:6px; padding:8px 12px; font-size:12px; font-family:monospace; outline:none; }
+.api-input:focus { border-color:var(--teal); }
+.api-save { background:var(--teal); color:#fff; border:none; border-radius:6px; padding:8px 16px; font-size:12px; font-weight:700; cursor:pointer; font-family:inherit; white-space:nowrap; }
+.api-save:hover { background:#0F766E; }
+.api-clear { background:#1E3A5F; color:var(--muted); border:none; border-radius:6px; padding:8px 12px; font-size:12px; cursor:pointer; font-family:inherit; }
+.api-clear:hover { background:var(--red); color:#fff; }
+.api-status { font-size:11px; color:var(--muted); flex-basis:100%; margin-top:2px; }
+
+/* TOPICS BAR */
+.topics-bar { background:var(--light); border-bottom:1px solid var(--border); padding:10px 24px; flex-shrink:0; overflow-x:auto; }
+.topics-inner { max-width:900px; margin:0 auto; display:flex; gap:8px; align-items:center; flex-wrap:nowrap; }
+.topic-label { font-size:10px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; white-space:nowrap; margin-right:4px; }
+.topic-btn { background:var(--panel); border:1px solid var(--border); color:var(--text); border-radius:20px; padding:5px 12px; font-size:11px; cursor:pointer; white-space:nowrap; font-family:inherit; transition:all 0.15s; }
+.topic-btn:hover { background:var(--teal); border-color:var(--teal); color:#fff; }
+
+/* CHAT AREA */
+.chat-wrap { flex:1; overflow-y:auto; padding:20px 24px; }
+.chat-inner { max-width:900px; margin:0 auto; display:flex; flex-direction:column; gap:16px; }
+
+/* WELCOME */
+.welcome { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:24px; }
+.welcome h2 { font-size:18px; color:var(--white); margin-bottom:8px; font-family:Georgia,serif; }
+.welcome p { font-size:13px; color:var(--muted); line-height:1.7; margin-bottom:12px; }
+.topics-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:8px; }
+.topic-card { background:var(--light); border:1px solid var(--border); border-radius:8px; padding:10px 14px; cursor:pointer; transition:all 0.15s; }
+.topic-card:hover { border-color:var(--teal); background:#0A2030; }
+.topic-card .tc-icon { font-size:18px; margin-bottom:4px; }
+.topic-card .tc-title { font-size:12px; font-weight:700; color:var(--text); margin-bottom:2px; }
+.topic-card .tc-sub { font-size:11px; color:var(--muted); }
+
+/* MESSAGES */
+.msg { display:flex; gap:12px; animation:fadeIn 0.3s ease; }
+.msg.user { flex-direction:row-reverse; }
+.msg-avatar { width:32px; height:32px; border-radius:8px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:15px; }
+.msg.bot .msg-avatar { background:linear-gradient(135deg,var(--teal),#065F46); }
+.msg.user .msg-avatar { background:linear-gradient(135deg,#1E3A5F,#0D1B2A); font-size:12px; font-weight:700; color:var(--accent); }
+.msg-bubble { max-width:78%; }
+.msg.bot .msg-bubble { background:var(--panel); border:1px solid var(--border); border-radius:4px 14px 14px 14px; padding:14px 18px; }
+.msg.user .msg-bubble { background:linear-gradient(135deg,#1E3A5F,#152B47); border:1px solid #2563EB44; border-radius:14px 4px 14px 14px; padding:12px 16px; }
+.msg-bubble p { font-size:13.5px; line-height:1.75; color:var(--text); }
+.msg-bubble p + p { margin-top:8px; }
+.msg-bubble strong { color:var(--white); }
+.msg-bubble .source-tag { display:inline-block; margin-top:10px; font-size:10px; color:var(--teal); background:#0D948818; border:1px solid #0D948833; border-radius:4px; padding:2px 8px; }
+.typing { display:flex; gap:4px; align-items:center; padding:8px 0; }
+.typing span { width:7px; height:7px; border-radius:50%; background:var(--teal); animation:bounce 1.2s infinite; }
+.typing span:nth-child(2) { animation-delay:0.2s; }
+.typing span:nth-child(3) { animation-delay:0.4s; }
+
+/* INPUT */
+.input-wrap { background:var(--light); border-top:1px solid var(--border); padding:16px 24px; flex-shrink:0; }
+.input-inner { max-width:900px; margin:0 auto; display:flex; gap:10px; align-items:flex-end; }
+.input-box { flex:1; background:var(--panel); border:1px solid var(--border); color:var(--text); border-radius:10px; padding:12px 16px; font-size:14px; font-family:inherit; outline:none; resize:none; line-height:1.5; min-height:46px; max-height:120px; transition:border 0.2s; }
+.input-box:focus { border-color:var(--teal); }
+.send-btn { background:linear-gradient(135deg,var(--teal),#065F46); color:#fff; border:none; border-radius:10px; padding:12px 20px; font-size:14px; cursor:pointer; font-family:inherit; font-weight:700; transition:all 0.2s; white-space:nowrap; min-width:72px; }
+.send-btn:hover { opacity:0.9; transform:translateY(-1px); }
+.send-btn:disabled { background:var(--muted); cursor:not-allowed; transform:none; }
+.input-hint { font-size:10px; color:var(--muted); margin-top:6px; text-align:center; }
+
+@keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+@keyframes bounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-6px)} }
+@media(max-width:600px) { .chat-wrap,.input-wrap,.api-banner,.topics-bar{padding-left:12px;padding-right:12px} .topics-grid{grid-template-columns:1fr 1fr} }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-inner">
+    <div class="logo-row">
+      <div class="logo-box">🦐</div>
+      <div>
+        <div class="logo-name">AquaBot</div>
+        <div class="logo-tag">Shrimp Farming AI Assistant</div>
+      </div>
+      <span class="badge badge-green" style="margin-left:4px">RAG</span>
+      <span class="badge badge-teal">Claude-Powered</span>
+    </div>
+    <div class="header-right">
+      <div style="font-weight:700;color:var(--text)">Dr. C L Srikanth</div>
+      <div>Lead Data Scientist · Eruvaka Technologies</div>
+      <div style="margin-top:4px;display:flex;gap:6px;justify-content:flex-end">
+        <span class="badge badge-gold">Portfolio Project</span>
+        <span class="badge badge-blue">Aquaculture AI</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- API KEY BANNER -->
+<div class="api-banner" id="apiBanner">
+  <div class="api-inner">
+    <span class="api-label">Anthropic Key</span>
+    <input class="api-input" type="password" id="apiKeyInput" placeholder="sk-ant-api03-..." autocomplete="off">
+    <button class="api-save" onclick="saveKey()">Save Key</button>
+    <button class="api-clear" id="clearBtn" style="display:none" onclick="clearKey()">Clear</button>
+    <div class="api-status" id="apiStatus">Enter your Anthropic API key to activate AquaBot · Get yours free at console.anthropic.com</div>
+  </div>
+</div>
+
+<!-- QUICK TOPICS -->
+<div class="topics-bar">
+  <div class="topics-inner">
+    <span class="topic-label">Quick topics:</span>
+    <button class="topic-btn" onclick="ask('What are the ideal water quality parameters for shrimp farming?')">💧 Water Quality</button>
+    <button class="topic-btn" onclick="ask('How do I prevent and manage White Spot Syndrome Virus (WSSV) in shrimp ponds?')">🦠 Disease Management</button>
+    <button class="topic-btn" onclick="ask('What is the best feeding strategy for Penaeus vannamei shrimp?')">🍽️ Feeding Strategy</button>
+    <button class="topic-btn" onclick="ask('How do I prepare a shrimp pond for a new crop cycle?')">🏗️ Pond Preparation</button>
+    <button class="topic-btn" onclick="ask('What are the signs of stress in farmed shrimp and how should I respond?')">⚠️ Stress Indicators</button>
+    <button class="topic-btn" onclick="ask('How do I optimise stocking density for intensive shrimp farming?')">📊 Stocking Density</button>
+    <button class="topic-btn" onclick="ask('What biosecurity measures should every shrimp farm implement?')">🔒 Biosecurity</button>
+    <button class="topic-btn" onclick="ask('How can AI and IoT technology improve shrimp farm management?')">🤖 AI in Aquaculture</button>
+  </div>
+</div>
+
+<!-- CHAT -->
+<div class="chat-wrap" id="chatWrap">
+  <div class="chat-inner" id="chatInner">
+    <div class="welcome">
+      <h2>Welcome to AquaBot 🦐</h2>
+      <p>I am an AI assistant specialised in shrimp aquaculture, trained on FAO manuals, NACA guidelines, and best practices from global shrimp farming research covering Vietnam, Ecuador, Mexico, India, and beyond — the same countries where Eruvaka Technologies deploys production AI systems.</p>
+      <p>Ask me anything about water quality, disease management, feeding, pond preparation, biosecurity, or AI-driven precision aquaculture.</p>
+      <div class="topics-grid">
+        <div class="topic-card" onclick="ask('What are the ideal water quality parameters for shrimp farming?')">
+          <div class="tc-icon">💧</div>
+          <div class="tc-title">Water Quality</div>
+          <div class="tc-sub">pH, DO, salinity, temperature, ammonia targets</div>
+        </div>
+        <div class="topic-card" onclick="ask('What are the most dangerous diseases in shrimp farming and how to prevent them?')">
+          <div class="tc-icon">🦠</div>
+          <div class="tc-title">Disease & Health</div>
+          <div class="tc-sub">WSSV, EMS, AHPND, vibriosis prevention</div>
+        </div>
+        <div class="topic-card" onclick="ask('Explain the best feeding practices for intensive shrimp culture')">
+          <div class="tc-icon">🍽️</div>
+          <div class="tc-title">Feeding Management</div>
+          <div class="tc-sub">FCR, feed trays, frequency, quantities</div>
+        </div>
+        <div class="topic-card" onclick="ask('What does intensive vs semi-intensive shrimp farming mean and which is better?')">
+          <div class="tc-icon">🏗️</div>
+          <div class="tc-title">Farming Systems</div>
+          <div class="tc-sub">Extensive, semi-intensive, intensive, biofloc</div>
+        </div>
+        <div class="topic-card" onclick="ask('What biosecurity measures should every shrimp farm implement?')">
+          <div class="tc-icon">🔒</div>
+          <div class="tc-title">Biosecurity</div>
+          <div class="tc-sub">SPF stock, disinfection, exclusion protocols</div>
+        </div>
+        <div class="topic-card" onclick="ask('How is AI and IoT being used in modern shrimp aquaculture?')">
+          <div class="tc-icon">🤖</div>
+          <div class="tc-title">Precision Aquaculture</div>
+          <div class="tc-sub">IoT sensors, ML models, automated feeding</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- INPUT -->
+<div class="input-wrap">
+  <div class="input-inner">
+    <textarea class="input-box" id="userInput" placeholder="Ask about shrimp farming practices, water quality, disease management, feeding..." rows="1"></textarea>
+    <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>Send</button>
+  </div>
+  <div class="input-hint">AquaBot uses RAG — answers grounded in FAO, NACA, and aquaculture research knowledge base · Built by Dr. C L Srikanth</div>
+</div>
+
+<script>
+// ── In-memory key ────────────────────────────────────────────────────────────
+let _key = '';
+let _isTyping = false;
+
+function saveKey() {
+  const val = document.getElementById('apiKeyInput').value.trim();
+  if (!val.startsWith('sk-ant-')) {
+    document.getElementById('apiStatus').innerHTML = '<span style="color:#EF4444">&#9888; Key must start with sk-ant-</span>';
+    return;
+  }
+  _key = val;
+  document.getElementById('apiKeyInput').value = '';
+  document.getElementById('apiKeyInput').placeholder = 'Key saved ✓';
+  document.getElementById('apiBanner').classList.add('key-set');
+  document.getElementById('clearBtn').style.display = 'inline-block';
+  document.getElementById('sendBtn').disabled = false;
+  document.getElementById('apiStatus').innerHTML = '<span style="color:#10B981">&#10003; Key active — AquaBot is ready</span>';
+}
+function clearKey() {
+  _key = '';
+  document.getElementById('apiKeyInput').value = '';
+  document.getElementById('apiKeyInput').placeholder = 'sk-ant-api03-...';
+  document.getElementById('apiBanner').classList.remove('key-set');
+  document.getElementById('clearBtn').style.display = 'none';
+  document.getElementById('sendBtn').disabled = true;
+  document.getElementById('apiStatus').textContent = 'Enter your Anthropic API key to activate AquaBot';
+}
+document.getElementById('apiKeyInput').addEventListener('keydown', e => { if(e.key==='Enter') saveKey(); });
+
+// ── Knowledge Base ────────────────────────────────────────────────────────────
+// Curated from FAO Aquaculture Manuals, NACA Guidelines, and peer-reviewed research
+const KB = `
+=== KNOWLEDGE BASE: SHRIMP AQUACULTURE BEST PRACTICES ===
+Sources: FAO Fisheries Technical Papers, NACA Shrimp Health Management Manual,
+World Bank/NACA/WWF/FAO Consortium Program on Shrimp Farming and the Environment,
+Eruvaka Technologies production experience (Vietnam, Ecuador, Mexico)
+
+--- SECTION 1: WATER QUALITY MANAGEMENT ---
+
+Optimal Water Quality Parameters for Penaeus vannamei (Pacific White Shrimp):
+- Dissolved Oxygen (DO): Minimum 4 mg/L, optimal 5-8 mg/L. Below 3 mg/L causes stress and mortality. Check at dawn when DO is lowest.
+- pH: Optimal range 7.5-8.5. Fluctuations >0.5 units per day indicate instability. High pH (>9.0) increases ammonia toxicity. Low pH (<7.0) causes stress.
+- Salinity: 10-25 ppt optimal for vannamei. Can tolerate 0.5-45 ppt. Sudden changes >5 ppt/day cause stress.
+- Temperature: 23-30°C optimal. Below 18°C suppresses feeding and immunity. Above 33°C causes stress.
+- Ammonia (un-ionized NH3): Keep below 0.1 mg/L. Becomes toxic above 0.3 mg/L. Toxicity increases with higher pH and temperature.
+- Nitrite (NO2): Keep below 1 mg/L. Interferes with oxygen transport.
+- Alkalinity: 80-150 mg/L as CaCO3. Low alkalinity causes pH crashes.
+- Transparency/Secchi disc: 30-40 cm ideal for a healthy plankton bloom. Too clear (<20 cm) means poor plankton. Too turbid (>50 cm) means excess organic matter.
+
+Water Quality Management Actions:
+- Aeration: Critical for maintaining DO. Paddle wheel aerators: 1 HP per 500-800 kg expected yield.
+- Water exchange: 10-20% daily in intensive systems. Reduces waste accumulation.
+- Liming: Apply agricultural limestone or dolomite to maintain alkalinity. Hydrated lime raises pH quickly for emergency treatment.
+- Probiotics: Bacillus-based probiotics compete with Vibrio and improve water quality. Apply 1-5 ppm weekly.
+
+DO Crash Prevention:
+- Most DO crashes happen at dawn (4-6 AM). Monitor or use automated sensors.
+- Algal bloom crashes release oxygen during day but consume it at night.
+- Emergency aeration: run all paddle wheels immediately. Apply hydrogen peroxide (10-20 ppm) in severe cases.
+- Reduce feeding by 50% when DO below 4 mg/L.
+
+--- SECTION 2: DISEASE MANAGEMENT ---
+
+Major Shrimp Diseases and Prevention:
+
+White Spot Syndrome Virus (WSSV):
+- Most devastating viral disease globally. 100% mortality within 3-10 days.
+- Signs: white spots on carapace (1-2mm), lethargy, discoloration, reduced feeding.
+- Prevention: Use certified SPF (Specific Pathogen Free) post-larvae. Strict biosecurity. Screen water intake. Eliminate wild shrimp carriers.
+- Treatment: No cure. Immediate harvest if confirmed. Disinfect pond with chlorine (30 ppm) before restocking.
+- Countries most affected: Asia (Vietnam, Thailand, China, India), Ecuador, Latin America.
+
+Early Mortality Syndrome / Acute Hepatopancreatic Necrosis Disease (EMS/AHPND):
+- Caused by specific strains of Vibrio parahaemolyticus carrying pVA plasmid.
+- Signs: Mass mortality within 20-30 days post-stocking. Empty gut, pale/atrophied hepatopancreas.
+- Prevention: Reduce organic load. Avoid overfeeding. Maintain good water quality. Use Vibrio-suppressing probiotics. PCR testing of post-larvae.
+- Management: Reduce stocking density. Increase water exchange. Apply probiotics aggressively.
+
+White Feces Syndrome (WFS):
+- Caused by Enterocytozoon hepatopenaei (EHP) microsporidian and/or Vibrio.
+- Signs: White fecal strings floating on water surface. Slow growth. Soft shell.
+- Prevention: Biosecurity, SPF stock, avoid muddy pond bottoms, reduce organic matter.
+- Management: Reduce feeding, improve water quality, apply organic acid supplements.
+
+Vibriosis:
+- Caused by Vibrio harveyi, V. parahaemolyticus, V. alginolyticus.
+- Signs: Luminescent bacteria (glowing shrimp/water at night), necrosis of appendages, lethargy.
+- Prevention: Maintain DO above 5 mg/L. Reduce organic load. Apply Bacillus probiotics.
+- Management: Improve water quality urgently. Reduce feeding. Apply probiotics.
+
+Biosecurity Protocols (FAO/NACA Guidelines):
+- Use certified SPF or specific pathogen resistant (SPR) post-larvae from accredited hatcheries.
+- Screen and disinfect inlet water. Install 300-500 micron screens.
+- Foot baths at farm entry with 200 ppm chlorine or iodophor.
+- No sharing of equipment between ponds. Dedicated nets, feeders per pond.
+- Bird netting over ponds to prevent avian vectors.
+- Dead shrimp collection and removal twice daily.
+- Visitor log and restricted access.
+- PCR testing of incoming post-larvae for WSSV, EMS, EHP minimum.
+
+--- SECTION 3: FEEDING MANAGEMENT ---
+
+Feeding Principles for Penaeus vannamei:
+- Shrimp are nocturnal bottom feeders. Feed at dawn, dusk, and night.
+- Shrimp detect feed through chemical attraction — feed must be stable in water 2-3 hours.
+- Optimal FCR (Feed Conversion Ratio): 1.3-1.6 for intensive systems. Above 2.0 indicates overfeeding or disease.
+
+Feed Tray Method (Best Practice per FAO):
+- Install 4-8 feeding trays per hectare (35cm diameter).
+- Add 0.5-1% of daily feed to trays. Check after 1.5-2 hours.
+- If empty: increase feed by 10-15%.
+- If leftover >20%: reduce feed by 10-15% and check for disease/low DO.
+- Adjust feeding frequency: 3-4 times daily early crop, up to 6 times in growth phase.
+
+Feeding Rate by Shrimp Size:
+- PL15 to 1g: 8-12% body weight per day
+- 1-5g: 6-8% body weight per day
+- 5-15g: 4-6% body weight per day
+- 15g+: 2-3% body weight per day
+
+Feed Quality:
+- Protein: 30-35% crude protein for vannamei.
+- Feed size: 0.5mm (PL stage), 1.0mm (early juvenile), 1.5-2.0mm (grow-out).
+- Store feed in cool, dry conditions. Use within 3 months of manufacture.
+- Lipid oxidation (rancidity) destroys vitamins and reduces palatability.
+
+Reduce/Stop Feeding When:
+- DO below 4 mg/L
+- pH outside 7.0-9.0
+- Temperature below 20°C or above 33°C
+- After heavy rain (salinity/temperature shock)
+- Disease signs observed
+- Pond turnover (algal crash)
+
+--- SECTION 4: POND PREPARATION AND MANAGEMENT ---
+
+Pond Preparation Between Cycles:
+1. Drain completely. Remove bottom sludge (1-2 cm of black soil).
+2. Sun dry pond bottom for 2-4 weeks. Promotes oxidation of organic matter.
+3. Till bottom soil to expose deeper layers.
+4. Apply agricultural lime (1-2 tons/ha) to raise pH and kill pathogens.
+5. Apply chlorine (30-60 ppm) if disease history. Allow 2 weeks before water intake.
+6. Fill water through screen filters. Initial depth 80-100 cm.
+7. Fertilize to establish phytoplankton bloom before stocking.
+8. Measure water quality for 3-5 days to ensure stability before stocking.
+
+Stocking Density Guidelines:
+- Extensive: <5 PL/m2 — low input, natural food
+- Semi-intensive: 5-20 PL/m2 — supplemental feeding, moderate aeration
+- Intensive: 20-60 PL/m2 — full feeding, heavy aeration, water exchange
+- Super-intensive/Biofloc: 100-300 PL/m2 — controlled environments
+
+Higher density = higher yield but higher risk. Intensive systems require:
+- Constant aeration (DO management is critical)
+- Regular water quality monitoring
+- Higher biosecurity standards
+- More skilled management
+
+Post-Larvae (PL) Stocking:
+- Acclimatize PLs to pond water temperature and salinity gradually over 30-60 minutes.
+- Stock in early morning (avoid noon heat).
+- Target PL12-PL15 stage. Larger PLs have better survival.
+- Minimum survival check: 96-hour test. Expected survival: >80% in first month.
+
+--- SECTION 5: HARVEST AND ECONOMICS ---
+
+Harvest Decision:
+- Target harvest size: 20-30 shrimp per kg for most markets (13-15g average).
+- Harvest when growth rate drops below 0.5g/week.
+- Consider market price vs feed cost daily.
+- Partial harvest (thinning) at 100 days can improve growth of remaining shrimp.
+
+Typical Production Metrics (Intensive Penaeus vannamei):
+- Stocking: 30-50 PL/m2
+- Cycle duration: 100-120 days
+- Survival rate: 60-80%
+- Average size at harvest: 12-18g
+- Yield: 6-12 tonnes/ha/cycle
+- FCR: 1.3-1.7
+- 2-3 cycles per year possible in tropical climates
+
+Economic Performance Indicators:
+- Break-even production: typically 4-5 tonnes/ha at current feed and PL costs
+- Feed represents 40-60% of variable production costs
+- Disease losses can be 20-100% of crop value
+- Energy (aeration) represents 15-25% of costs in intensive systems
+
+--- SECTION 6: AI AND IOT IN SHRIMP FARMING (ERUVAKA TECHNOLOGIES APPROACH) ---
+
+AI and IoT Transformation in Aquaculture:
+Modern shrimp farming is increasingly using precision agriculture technology:
+
+IoT Sensor Systems:
+- Continuous monitoring of DO, pH, temperature, salinity using submersible sensors.
+- Data transmitted to cloud every 1-15 minutes.
+- Automated alerts when parameters cross thresholds.
+- Remote monitoring via mobile apps — farm managers can monitor from anywhere.
+
+Machine Learning Applications:
+- Biomass estimation using computer vision — automated shrimp counting and size estimation replaces manual sampling. Achieves >90% accuracy.
+- Feeding optimization models predict optimal feed quantity based on shrimp biomass, water quality, and historical FCR data. Reduces feed waste by 10-20%.
+- Disease early warning: anomaly detection on water quality time-series identifies pre-disease conditions 2-3 days before visual symptoms appear.
+- Harvest prediction: ML models estimate optimal harvest timing and expected yield.
+
+Edge AI Deployment:
+- Raspberry Pi devices deployed at farm level run inference locally.
+- Critical for remote farms with poor internet connectivity (Vietnam, Ecuador, Mexico).
+- Models run as pickle-based inference — offline capability with periodic cloud sync.
+- RemoteIoT platform manages device fleet across multiple countries.
+
+Benefits Demonstrated in Production (Eruvaka Technologies):
+- GBM classifier for KPI prediction: accuracy improved from 75% to 93%.
+- CV-based biomass estimation: >90% accuracy, replaced manual counting.
+- Analyst workload reduction: 30% through ML-driven automation.
+- Deployed across farms in Vietnam, Ecuador, and Mexico.
+
+--- SECTION 7: SUSTAINABILITY AND ENVIRONMENTAL MANAGEMENT ---
+
+Environmental Best Practices (FAO/WWF Guidelines):
+- Effluent treatment before discharge. Settling ponds reduce TSS and nutrients.
+- Monitor coastal water quality near farm intake and discharge.
+- Maintain mangrove buffer zones (no farm within 200m of mangrove).
+- Sludge management: dry and compost, do not discharge raw.
+- Reduce antibiotic use — use probiotics and biosecurity instead.
+
+Responsible Antibiotic Use:
+- Antibiotics should NEVER be used prophylactically.
+- Only use when bacterial diagnosis is confirmed.
+- Respect withdrawal periods before harvest.
+- Never use antibiotics banned in target export markets (EU, US, Japan).
+- Maintain treatment records for traceability.
+
+Certification Standards:
+- ASC (Aquaculture Stewardship Council): international best practice standard
+- Best Aquaculture Practices (BAP): 4-star program for feed, hatchery, farm, processing
+- GlobalG.A.P.: farm-level certification recognised globally
+- Organic certification available in some markets
+
+=== END OF KNOWLEDGE BASE ===
+`;
+
+// ── Conversation history ─────────────────────────────────────────────────────
+let history = [];
+
+// ── System prompt ─────────────────────────────────────────────────────────────
+const SYSTEM = `You are AquaBot, an expert AI assistant specialised in shrimp aquaculture. 
+You have deep knowledge from FAO technical manuals, NACA guidelines, and production experience from Eruvaka Technologies — a precision aquaculture company deploying AI on shrimp farms in Vietnam, Ecuador, and Mexico.
+
+Use the knowledge base provided to answer questions accurately and practically. 
+Format your answers clearly with:
+- Specific numbers and parameters where relevant
+- Practical actionable advice
+- Sources referenced as (FAO/NACA Guidelines) or (Eruvaka Production Experience) where appropriate
+- Brief bullet points for lists, prose for explanations
+
+If asked about something not in the knowledge base, say so honestly and provide general aquaculture principles.
+Keep answers concise but complete — 3-6 paragraphs maximum.
+Always prioritise farmer safety and animal welfare.
+
+KNOWLEDGE BASE:
+${KB}`;
+
+// ── UI helpers ────────────────────────────────────────────────────────────────
+function scrollToBottom() {
+  const w = document.getElementById('chatWrap');
+  w.scrollTop = w.scrollHeight;
+}
+
+function addMessage(role, text) {
+  const inner = document.getElementById('chatInner');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+
+  const avatar = role === 'bot'
+    ? `<div class="msg-avatar">🦐</div>`
+    : `<div class="msg-avatar">You</div>`;
+
+  // Format text: **bold**, newlines to paragraphs, source tags
+  let formatted = text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .split('\n\n')
+    .map(p => p.trim())
+    .filter(p => p.length > 0)
+    .map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`)
+    .join('');
+
+  // Add source tag for bot messages
+  const sourceTag = role === 'bot'
+    ? `<span class="source-tag">&#128218; FAO/NACA Knowledge Base + Eruvaka Production Data</span>`
+    : '';
+
+  div.innerHTML = `
+    ${avatar}
+    <div class="msg-bubble">${formatted}${sourceTag}</div>`;
+  inner.appendChild(div);
+  scrollToBottom();
+}
+
+function showTyping() {
+  const inner = document.getElementById('chatInner');
+  const div = document.createElement('div');
+  div.className = 'msg bot';
+  div.id = 'typingIndicator';
+  div.innerHTML = `
+    <div class="msg-avatar">🦐</div>
+    <div class="msg-bubble">
+      <div class="typing"><span></span><span></span><span></span></div>
+    </div>`;
+  inner.appendChild(div);
+  scrollToBottom();
+}
+
+function hideTyping() {
+  const el = document.getElementById('typingIndicator');
+  if (el) el.remove();
+}
+
+// ── Send message ──────────────────────────────────────────────────────────────
+async function sendMessage() {
+  if (_isTyping) return;
+  const input = document.getElementById('userInput');
+  const text = input.value.trim();
+  if (!text) return;
+  if (!_key) {
+    document.getElementById('apiStatus').innerHTML = '<span style="color:#EF4444">Please enter and save your API key first</span>';
+    return;
+  }
+
+  input.value = '';
+  input.style.height = 'auto';
+  addMessage('user', text);
+  history.push({ role: 'user', content: text });
+
+  _isTyping = true;
+  document.getElementById('sendBtn').disabled = true;
+  showTyping();
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': _key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-haiku-4-5',
+        max_tokens: 1024,
+        system: SYSTEM,
+        messages: history
+      })
+    });
+
+    const json = await res.json();
+    if (!res.ok) throw new Error(json?.error?.message || 'API error ' + res.status);
+
+    const reply = json.content?.[0]?.text || 'Sorry, I could not generate a response.';
+    history.push({ role: 'assistant', content: reply });
+
+    // Keep history to last 10 turns to manage context
+    if (history.length > 20) history = history.slice(-20);
+
+    hideTyping();
+    addMessage('bot', reply);
+
+  } catch(e) {
+    hideTyping();
+    addMessage('bot', `**Error:** ${e.message}\n\nPlease check your API key and try again. If the error persists, verify your account has credits at console.anthropic.com`);
+  }
+
+  _isTyping = false;
+  document.getElementById('sendBtn').disabled = !_key;
+  input.focus();
+}
+
+function ask(q) {
+  if (!_key) {
+    document.getElementById('apiStatus').innerHTML = '<span style="color:#EF4444">&#9888; Enter and save your API key first</span>';
+    document.getElementById('apiKeyInput').focus();
+    return;
+  }
+  document.getElementById('userInput').value = q;
+  sendMessage();
+}
+
+// ── Auto-resize textarea ──────────────────────────────────────────────────────
+document.getElementById('userInput').addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+});
+
+document.getElementById('userInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+</script>
+</body>
+</html>
